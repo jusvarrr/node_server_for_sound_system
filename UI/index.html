@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Triukšmo stebėjimas</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: Arial;
+            margin-top: 40px;
+            background: #f0f4ff;
+        }
+        .container {
+            width: 700px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            margin: 10px;
+            background: #0059ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        .btn:hover { background: #003ccc; }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            width: 250px;
+            border-radius: 5px;
+            border: 1px solid #999;
+        }
+        .filters {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .filter-group { margin: 0 10px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #ccc;
+            text-align: left;
+        }
+        th { background: #e0e7ff; }
+        tr:hover { background: #f5f7ff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Triukšmo stebėjimas</h2>
+
+    <div class="filters">
+        <div class="filter-group">
+            <input id="filterHouse" type="text" placeholder="Įveskite buto ID">
+        </div>
+        <div class="filter-group">
+            <select id="filterLevel">
+                <option value="">Visos triukšmo kategorijos</option>
+                <option value="low">Žemas</option>
+                <option value="medium">Vidutinis</option>
+                <option value="high">Aukštas</option>
+            </select>
+        </div>
+    </div>
+
+    <div>
+        <button class="btn" onclick="filter()">Filtruoti</button>
+        <button class="btn" onclick="loadData()">Rodyti visus</button>
+        <button class="btn" onclick="clearFilters()">Išvalyti filtrus</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Buto ID</th>
+                <th>Adresas</th>
+                <th>Amplitudė</th>
+                <th>Triukšmo lygis</th>
+                <th>Laikas</th>
+            </tr>
+        </thead>
+        <tbody id="dataRows"></tbody>
+    </table>
+</div>
+
+<script>
+async function getAuthToken() {
+    // You must log in first to get a token
+    // Replace with actual token or implement login form
+    return localStorage.getItem("token") || "";
+}
+
+async function loadData() {
+    const token = await getAuthToken();
+    const res = await fetch("/api/logs", {
+        headers: { "Authorization": token }
+    });
+    const data = await res.json();
+    render(data);
+}
+
+async function filter() {
+    const token = await getAuthToken();
+    const houseId = document.getElementById("filterHouse").value.trim();
+    const level = document.getElementById("filterLevel").value;
+
+    const params = new URLSearchParams();
+    if (houseId) params.append('houseId', houseId);
+    if (level) params.append('level', level);
+
+    const url = params.toString() ? `/api/logs?${params.toString()}` : '/api/logs';
+    const res = await fetch(url, { headers: { "Authorization": token } });
+    const data = await res.json();
+    render(data);
+}
+
+function clearFilters() {
+    document.getElementById("filterHouse").value = "";
+    document.getElementById("filterLevel").value = "";
+    loadData();
+}
+
+function render(records) {
+    const tbody = document.getElementById("dataRows");
+    tbody.innerHTML = "";
+
+    if (!records || records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#999;">Įrašų nerasta</td></tr>`;
+        return;
+    }
+
+    records.forEach(r => {
+        const row = document.createElement("tr");
+        const house = r.houseId || {};
+        let levelStyle = "";
+        if (r.noise_level === "high") levelStyle = "color:red;font-weight:bold;";
+        if (r.noise_level === "medium") levelStyle = "color:orange;";
+        if (r.noise_level === "low") levelStyle = "color:green;";
+
+        row.innerHTML = `
+            <td>${r.apt || "—"}</td>
+            <td>${house.address || "—"}</td>
+            <td>${r.adc}</td>
+            <td style="${levelStyle}">${r.noise_level}</td>
+            <td>${new Date(r.time).toLocaleString()}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// First load
+loadData();
+</script>
+
+</body>
+</html>

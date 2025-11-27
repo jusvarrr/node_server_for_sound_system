@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - Noise Monitoring</title>
+  <style>
+    body { font-family: Arial; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f4ff; }
+    .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 300px; text-align: center; }
+    input { width: 90%; padding: 8px; margin: 10px 0; border-radius: 5px; border: 1px solid #ccc; }
+    button { padding: 10px 20px; background: #0059ff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #003ccc; }
+    .link { margin-top: 10px; display: block; color: #0059ff; cursor: pointer; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <span class="link" onclick="window.location.href='/register'">Don't have an account? Register</span>
+    <p id="message" style="color:red;"></p>
+  </div>
+
+  <script>
+    async function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const messageEl = document.getElementById("message");
+
+      if (!username || !password) {
+        messageEl.textContent = "Please enter username and password";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            localStorage.setItem("token", data.token);
+            // Redirect to main page (dashboard)
+            window.location.href = "/dashboard";
+        } else {
+          messageEl.textContent = data.error;
+        }
+      } catch (err) {
+        messageEl.textContent = "Server error";
+      }
+    }
+  </script>
+</body>
+</html>
